@@ -89,6 +89,7 @@ pub struct ServiceRecord {
     pub description: String,
     pub pg_role: Option<String>,
     pub pg_database: Option<String>,
+    pub pg_url_key: Option<String>,
     pub key_count: i64,
     pub created_at: String,
 }
@@ -180,6 +181,7 @@ impl SecretStore {
                 description TEXT NOT NULL DEFAULT '',
                 pg_role TEXT,
                 pg_database TEXT,
+                pg_url_key TEXT,
                 created_at TEXT NOT NULL
             );
 
@@ -235,7 +237,7 @@ impl SecretStore {
         let conn = self.conn.lock().expect("vault mutex poisoned");
         let mut stmt = conn.prepare(
             r#"
-            SELECT s.name, s.description, s.pg_role, s.pg_database, s.created_at,
+            SELECT s.name, s.description, s.pg_role, s.pg_database, s.pg_url_key, s.created_at,
                    (SELECT COUNT(*) FROM secrets sec WHERE sec.service = s.name AND sec.is_current = 1)
             FROM services s
             ORDER BY s.name ASC
@@ -248,8 +250,9 @@ impl SecretStore {
                     description: row.get(1)?,
                     pg_role: row.get(2)?,
                     pg_database: row.get(3)?,
-                    created_at: row.get(4)?,
-                    key_count: row.get(5)?,
+                    pg_url_key: row.get(4)?,
+                    created_at: row.get(5)?,
+                    key_count: row.get(6)?,
                 })
             })?
             .collect::<Result<Vec<_>, _>>()?;
@@ -261,7 +264,7 @@ impl SecretStore {
         let conn = self.conn.lock().expect("vault mutex poisoned");
         conn.query_row(
             r#"
-            SELECT s.name, s.description, s.pg_role, s.pg_database, s.created_at,
+            SELECT s.name, s.description, s.pg_role, s.pg_database, s.pg_url_key, s.created_at,
                    (SELECT COUNT(*) FROM secrets sec WHERE sec.service = s.name AND sec.is_current = 1)
             FROM services s
             WHERE s.name = ?1
@@ -273,8 +276,9 @@ impl SecretStore {
                     description: row.get(1)?,
                     pg_role: row.get(2)?,
                     pg_database: row.get(3)?,
-                    created_at: row.get(4)?,
-                    key_count: row.get(5)?,
+                    pg_url_key: row.get(4)?,
+                    created_at: row.get(5)?,
+                    key_count: row.get(6)?,
                 })
             },
         )
@@ -282,30 +286,36 @@ impl SecretStore {
         .ok_or(StoreError::NotFound("Service not found"))
     }
 
+    #[allow(clippy::too_many_arguments)]
     pub fn create_service(
         &self,
         name: &str,
         description: &str,
         pg_role: Option<&str>,
         pg_database: Option<&str>,
+        pg_url_key: Option<&str>,
         actor: &str,
         actor_role: &str,
     ) -> Result<ServiceRecord, StoreError> {
         validate_service_name(name)?;
         let pg_role = pg_role.map(str::trim).filter(|v| !v.is_empty());
         let pg_database = pg_database.map(str::trim).filter(|v| !v.is_empty());
+        let pg_url_key = pg_url_key.map(str::trim).filter(|v| !v.is_empty());
         if let Some(role) = pg_role {
             validate_pg_ident(role)?;
         }
         if let Some(db) = pg_database {
             validate_pg_db_name(db)?;
         }
+        if let Some(url_key) = pg_url_key {
+            validate_secret_key(url_key)?;
+        }
         let now = Utc::now().to_rfc3339();
         let conn = self.conn.lock().expect("vault mutex poisoned");
         let inserted = conn.execute(
-            r#"INSERT OR IGNORE INTO services (name, description, pg_role, pg_database, created_at)
-               VALUES (?1, ?2, ?3, ?4, ?5)"#,
-            params![name, description.trim(), pg_role, pg_database, now],
+            r#"INSERT OR IGNORE INTO services (name, description, pg_role, pg_database, pg_url_key, created_at)
+               VALUES (?1, ?2, ?3, ?4, ?5, ?6)"#,
+            params![name, description.trim(), pg_role, pg_database, pg_url_key, now],
         )?;
         if inserted == 0 {
             return Err(StoreError::Conflict("Service already exists"));
@@ -324,6 +334,7 @@ impl SecretStore {
             description: description.trim().to_owned(),
             pg_role: pg_role.map(str::to_owned),
             pg_database: pg_database.map(str::to_owned),
+            pg_url_key: pg_url_key.map(str::to_owned),
             key_count: 0,
             created_at: now,
         })
@@ -944,6 +955,7 @@ mod tests {
                 "Core API",
                 Some("passi_api"),
                 Some("Passi"),
+                Some("PASSI_POSTGRES_URL"),
                 "admin",
                 "admin",
             )

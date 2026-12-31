@@ -294,6 +294,7 @@ struct CreateServiceReq {
     description: String,
     pg_role: Option<String>,
     pg_database: Option<String>,
+    pg_url_key: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -350,6 +351,7 @@ async fn admin_create_service(
         &body.description,
         body.pg_role.as_deref(),
         body.pg_database.as_deref(),
+        body.pg_url_key.as_deref(),
         &admin.actor,
         "admin",
     ) {
@@ -648,6 +650,7 @@ async fn agent_create_service(
         &body.description,
         body.pg_role.as_deref(),
         body.pg_database.as_deref(),
+        body.pg_url_key.as_deref(),
         &actor,
         auth.role.as_str(),
     ) {
@@ -889,6 +892,7 @@ mod tests {
                 "Git",
                 Some("passi_git"),
                 Some("passi_git"),
+                Some("PASSI_GIT_POSTGRES_URL"),
                 "init",
                 "admin",
             )
@@ -899,6 +903,7 @@ mod tests {
                 "Finance",
                 Some("finance"),
                 Some("finance"),
+                Some("DATABASE_URL"),
                 "init",
                 "admin",
             )

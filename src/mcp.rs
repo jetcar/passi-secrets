@@ -180,7 +180,8 @@ fn tool_definitions() -> Value {
                     "name": { "type": "string", "description": "Lowercase service identifier (e.g. passi-rust)" },
                     "description": { "type": "string" },
                     "pg_role": { "type": "string", "description": "Optional PostgreSQL role name" },
-                    "pg_database": { "type": "string", "description": "Optional PostgreSQL database name" }
+                    "pg_database": { "type": "string", "description": "Optional PostgreSQL database name" },
+                    "pg_url_key": { "type": "string", "description": "Optional env key name for DATABASE_URL (default DATABASE_URL)" }
                 },
                 "required": ["name"],
                 "additionalProperties": false
@@ -284,11 +285,13 @@ async fn handle_tool_call(
                 .unwrap_or("");
             let pg_role = args.get("pg_role").and_then(Value::as_str);
             let pg_database = args.get("pg_database").and_then(Value::as_str);
+            let pg_url_key = args.get("pg_url_key").and_then(Value::as_str);
             match state.store.create_service(
                 service,
                 desc,
                 pg_role,
                 pg_database,
+                pg_url_key,
                 &actor,
                 actor_role,
             ) {

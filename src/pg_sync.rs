@@ -183,12 +183,13 @@ pub async fn rotate_service_pg_password(
     if let Some(db) = service.pg_database.as_deref()
         && primary_key != "POSTGRES_PASSWORD"
     {
+        let url_key = service.pg_url_key.as_deref().unwrap_or("DATABASE_URL");
         let conn_url = format!(
             "postgres://{pg_role}:{new_password}@{}:{}/{db}",
             cfg.host, cfg.port
         );
-        store.set_secret(service_name, "DATABASE_URL", &conn_url, actor, actor_role)?;
-        keys_updated.push("DATABASE_URL".to_owned());
+        store.set_secret(service_name, url_key, &conn_url, actor, actor_role)?;
+        keys_updated.push(url_key.to_owned());
     }
 
     store.record_custom_audit(
