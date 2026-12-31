@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Passi Secrets</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot"></span>
+      <strong>Passi Secrets</strong>
+      <span class="badge">Per-Service Vault + MCP</span>
+    </div>
+    <div class="user-bar" id="userBar"></div>
+  </header>
+
+  <main id="loginView" class="center-card hidden">
+    <h1>Passi Secrets</h1>
+    <p class="muted">Zero-ENV per-service secret vault with write-only AI Agent MCP and PostgreSQL role rotation.</p>
+    <a class="btn primary" href="/auth/login">Sign in with Passi</a>
+  </main>
+
+  <div id="appView" class="layout hidden">
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <h2>Services</h2>
+        <button class="btn small primary" id="newServiceBtn">+ New</button>
+      </div>
+      <ul id="serviceList" class="service-list"></ul>
+      <div class="sidebar-nav">
+        <button class="nav-btn" data-tab="tokens">Tokens &amp; MCP</button>
+        <button class="nav-btn" data-tab="audit">Audit Log</button>
+      </div>
+    </aside>
+
+    <section class="content">
+      <div id="statusBanner" class="banner hidden"></div>
+
+      <div id="servicePanel" class="panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2 id="svcTitle"></h2>
+            <p class="muted" id="svcMeta"></p>
+          </div>
+          <div class="actions">
+            <button class="btn" id="rotatePgBtn" style="display:none">Rotate PostgreSQL Password</button>
+            <button class="btn primary" id="addSecretBtn">+ Add / Update Secret</button>
+          </div>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Key</th>
+              <th>Version</th>
+              <th>Updated</th>
+              <th>By</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="keysBody"></tbody>
+        </table>
+      </div>
+
+      <div id="tokensPanel" class="panel hidden">
+        <div class="panel-header">
+          <div>
+            <h2>Access Tokens &amp; AI Agent MCP</h2>
+            <p class="muted"><code>agent_write</code> tokens can list metadata, insert/generate secrets, and rotate PG passwords via <code>POST /mcp</code> — never read values.</p>
+          </div>
+          <button class="btn primary" id="createTokenBtn">+ Create Token</button>
+        </div>
+        <div id="newTokenBox" class="token-reveal hidden"></div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Scope</th>
+              <th>Last Used</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="tokensBody"></tbody>
+        </table>
+      </div>
+
+      <div id="auditPanel" class="panel hidden">
+        <div class="panel-header">
+          <h2>Audit Log</h2>
+          <button class="btn small" id="refreshAuditBtn">Refresh</button>
+        </div>
+        <table class="table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Actor</th>
+              <th>Role</th>
+              <th>Action</th>
+              <th>Target</th>
+              <th>Detail</th>
+            </tr>
+          </thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <dialog id="modalDialog" class="modal">
+    <form method="dialog" id="modalForm">
+      <h3 id="modalTitle"></h3>
+      <div id="modalBody"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="modalCancel">Cancel</button>
+        <button type="submit" class="btn primary" id="modalSubmit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="/app.js"></script>
+</body>
+</html>
